@@ -23,7 +23,7 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
     - [6.4 Verify copying](#64-verify-copying)
     - [6.5 Unmount and finish](#65-unmount-and-finish)
 7. [Backup disk structure](#7-backup-disk-structure)
-8. [Restore](#8-restore)
+8. [Check available storage on Proxmox](#8-check-available-storage-on-proxmox)
 
 ---
 
@@ -45,6 +45,10 @@ Here I show how to back up both of these separate disks together onto one extern
 Why 2 ways? The media HDD is passed through to the VM as a whole disk, so Proxmox's backup button can't handle it nicely. It's easier to copy it separately.
 
 `rsync` only copies what's new, so the first backup takes a while, but the next ones are quick. It never deletes anything from the backup disk, so if I delete a photo in Immich, it stays in my backup.
+
+---
+# STAGE 1 - BACKUP
+---
 
 ## 2. Prepare the external backup disk
 
@@ -414,7 +418,51 @@ When `df` prints nothing, both disks are unmounted. Unplug the backup disk and *
 ```
 
 ---
+# STAGE 2 - RESTORE
+---
 
-## 8. Restore
+## 8. Check available storage on Proxmox
 
-> **Note:** restore steps haven't been tested yet. Guide is in progress...
+### 8.1 Restore via Proxmox GUI
+
+Before restoring the VM, lets check whether **Proxmox's local-lvm** has enough free space to accommodate its virtual disks. The restored VM may require more space than the compressed `.vma.zst` backup file.
+
+```bash
+pvesm status
+```
+![Checking available lvm space](https://github.com/MikeMilenk/Immich-Backing-Up/blob/aa898c90a2fbc354dad253725e16c7ce3fa0b9c7/images/8%20-%20Checking%20available%20lvm%20space.png)
+
+I'll use `local-lvm` because it's designed to store VM virtual disks. If there is not enough space, you can choose another storage with sufficient capacity that supports VM disk images. `local-lvm` has just enough free space.
+
+## 9. Restore the VM backup
+
+Open **Datacenter** → **Storage** → **immich-backup** → **Backups** → **Restore**
+
+![Restore backup via GUI 1](https://github.com/MikeMilenk/Immich-Backing-Up/blob/27855d48845a2d004c348726bb47b2c15df40a77/images/9.1%20-%20Restore%20backup.png)
+
+- Source is `vzdump-qemu-111-2026_10_09-17_29_08.vma.zst` 
+- I set VM ID to `1111`
+- Set Target Storage. `local-lvm` in my case
+- Click **Restore** to start the process.
+
+This creates a new VM `1111` while keeping the original VM `111` unchanged.
+
+![Restore backup via GUI 2](https://github.com/MikeMilenk/Immich-Backing-Up/blob/27855d48845a2d004c348726bb47b2c15df40a77/images/9.2%20-%20Restore%20backup.png)
+
+> I highlighted the backup file name and format so that if you want to restore the VM via CLI, you know what the backup file looks like and which file to use.
+
+## 8.2 Restore via Proxmox CLI (alternative)
+
+Alternatively, you can restore the VM using the CLI.
+
+Our backup drive is mounted at `/mnt/immich-backup/`. The VM backup file `.vma.zst` is located in the `dump` directory.
+> That's why I highlighted the backup file earlier. Now we know what format the backup file uses.
+
+![Check backup location](https://github.com/MikeMilenk/Immich-Backing-Up/blob/6528a4c316123aaaf3a4259fcbdb8f46a606f376/images/9.3%20-%20Check%20backup%20location.png)
+
+Select the backup file and assign a new VM ID. You can choose any available ID. I used `1111`.
+
+```bash
+qmrestore /mnt/immich-backup/dump/vzdump-qemu-111-2026_10_09-17_29_08.vma.zst 1111 --storage local-lvm
+```
+
