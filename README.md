@@ -48,7 +48,6 @@ Why 2 ways? The media HDD is passed through to the VM as a whole disk, so Proxmo
 
 ---
 # STAGE 1 - BACKUP
----
 
 ## 2. Prepare the external backup disk
 
@@ -419,7 +418,6 @@ When `df` prints nothing, both disks are unmounted. Unplug the backup disk and *
 
 ---
 # STAGE 2 - RESTORE
----
 
 ## 8. Check available storage on Proxmox
 
@@ -464,5 +462,16 @@ Select the backup file and assign a new VM ID. You can choose any available ID. 
 
 ```bash
 qmrestore /mnt/immich-backup/dump/vzdump-qemu-111-2026_10_09-17_29_08.vma.zst 1111 --storage local-lvm
+```
+![Restoring to VM 1111 via CLI](https://github.com/MikeMilenk/Immich-Backing-Up/blob/70c013ad87c4390b8ca6e8338ef48915bbf597f9/images/9.4%20-%20Restoring%20to%20VM%201111%20via%20CLI.png)
+
+## 10. Avoid Conflicts with the Original VM (Optional)
+
+A VM backup copies its configuration, including the MAC address, IP settings, hostname, and Tailscale identity.
+
+If the original VM `111` is running, change the restored VM's **MAC address** and **static IP**, if configured. Also, reset its **Tailscale identity** so both VMs don't appear as the same device.
+
+```bash
+qm set 1111 --net0 virtio=BC:24:11:E7:14:BE,bridge=vmbr0,firewall=1
 ```
 
