@@ -27,13 +27,16 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
 9. [Restore the VM backup](#9-restore-the-vm-backup)
     - [9.1 Restore via Proxmox GUI](#91-restore-via-proxmox-gui)
     - [9.2 Restore via Proxmox CLI (alternative)](#92-restore-via-proxmox-cli-alternative)
-10. [Avoid Conflicts with the Original VM (optional)](10-avoid-conflicts-with-the-original-vm-optional)
+10. [Avoid Conflicts with the Original VM (optional)](#10-avoid-conflicts-with-the-original-vm-optional)
     - [10.1 Change MAC address](#101-change-mac-address)
     - [10.2 Reset Tailscale configuration](#102-reset-tailscale-configuration)
     - [10.3 Change IP address](#103-change-ip-address)
     - [10.4 Change hostname](#104-change-hostname)
 11. [Connect the external media drive](#11-connect-the-external-media-drive)
-12. 
+12. [Fix Emergency Mode Boot Issue](#12-fix-emergency-mode-boot-issue)
+    - [12.1 Remount the root filesystem as read-write](#121-remount-the-root-filesystem-as-read-write)
+    - [12.2 Change fstab configuration](#122-change-fstab-configuration)
+13. [Identify the external drive inside Ubuntu](#13-identify-the-external-drive-inside-ubuntu)
 
 ---
 
