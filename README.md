@@ -6,38 +6,38 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
 1. [Overview](#1-overview)
 2. [Prepare the external backup disk](#2-prepare-the-external-backup-disk)
     - 2.1 [Find the disk](#21-find-the-disk)
-    - [2.2 Wipe old signatures](#22-wipe-old-signatures)
-    - [2.3 Format as ext4](#23-format-as-ext4)
-    - [2.4 Create the mount point and mount the disk](#24-create-the-mount-point-and-mount-the-disk)
-    - [2.5 Adding disk for automount (`fstab`)](#25-adding-disk-for-automount-fstab)
-    - [2.6 Optional: reduce the reserved space](#26-optional-reduce-the-reserved-space)
+    - 2.2 [Wipe old signatures](#22-wipe-old-signatures)
+    - 2.3 [Format as ext4](#23-format-as-ext4)
+    - 2.4 [Create the mount point and mount the disk](#24-create-the-mount-point-and-mount-the-disk)
+    - 2.5 [Adding disk for automount (`fstab`)](#25-adding-disk-for-automount-fstab)
+    - 2.6 [Optional: reduce the reserved space](#26-optional-reduce-the-reserved-space)
 3. [Add the disk to Proxmox](#3-add-the-disk-to-proxmox)
-    - [3.1 Create the storage](#31-create-the-storage)
-    - [3.2 Block backups when the disk isn't mounted, and verify](#32-block-backups-when-the-disk-isnt-mounted-and-verify)
+    - 3.1 [Create the storage](#31-create-the-storage)
+    - 3.2 [Block backups when the disk isn't mounted, and verify](#32-block-backups-when-the-disk-isnt-mounted-and-verify)
 4. [Understand how Immich stores data](#4-understand-how-immich-stores-data)
 5. [Exclude the media disk from the VM backup](#5-exclude-the-media-disk-from-the-vm-backup)
 6. [Run the backup](#6-run-the-backup)
-    - [6.1 Back up the system](#61-back-up-the-system)
-    - [6.2 Mount the media disk on the host (read-only)](#62-mount-the-media-disk-on-the-host-read-only)
-    - [6.3 Copy the media](#63-copy-the-media)
-    - [6.4 Verify copying](#64-verify-copying)
-    - [6.5 Unmount and finish](#65-unmount-and-finish)
+    - 6.1 [Back up the system](#61-back-up-the-system)
+    - 6.2 [Mount the media disk on the host (read-only)](#62-mount-the-media-disk-on-the-host-read-only)
+    - 6.3 [Copy the media](#63-copy-the-media)
+    - 6.4 [Verify copying](#64-verify-copying)
+    - 6.5 [Unmount and finish](#65-unmount-and-finish)
 7. [Backup disk structure](#7-backup-disk-structure)
 8. [Check available storage on Proxmox](#8-check-available-storage-on-proxmox)
 9. [Restore the VM backup](#9-restore-the-vm-backup)
-    - [9.1 Restore via Proxmox GUI](#91-restore-via-proxmox-gui)
-    - [9.2 Restore via Proxmox CLI (alternative)](#92-restore-via-proxmox-cli-alternative)
+    - 9.1 [Restore via Proxmox GUI](#91-restore-via-proxmox-gui)
+    - 9.2 [Restore via Proxmox CLI (alternative)](#92-restore-via-proxmox-cli-alternative)
 10. [Avoid Conflicts with the Original VM (optional)](#10-avoid-conflicts-with-the-original-vm-optional)
-    - [10.1 Change MAC address](#101-change-mac-address)
-    - [10.2 Reset Tailscale configuration](#102-reset-tailscale-configuration)
-    - [10.3 Change IP address](#103-change-ip-address)
-    - [10.4 Change hostname](#104-change-hostname)
+    - 10.1 [Change MAC address](#101-change-mac-address)
+    - 10.2 [Reset Tailscale configuration](#102-reset-tailscale-configuration)
+    - 10.3 [Change IP address](#103-change-ip-address)
+    - 10.4 [Change hostname](#104-change-hostname)
 11. [Connect the external media drive](#11-connect-the-external-media-drive)
 12. [Fix Emergency Mode Boot Issue](#12-fix-emergency-mode-boot-issue)
-    - [12.1 Remount the root filesystem as read-write](#121-remount-the-root-filesystem-as-read-write)
-    - [12.2 Change fstab configuration](#122-change-fstab-configuration)
-13. [Identify the external drive inside Ubuntu](#13-identify-the-external-drive-inside-ubuntu)
-
+    - 12.1 [Remount the root filesystem as read-write](#121-remount-the-root-filesystem-as-read-write)
+    - 12.2 [Change fstab configuration](#122-change-fstab-configuration)
+13. [Identify and Mount the External Drive](#13-identify-and-mount-the-external-drive)
+14. []()
 ---
 
 ## 1. Overview
@@ -659,7 +659,9 @@ sudo reboot
 
 Ubuntu will no longer try to mount the missing original drive during startup, allowing the VM to boot normally.
 
-## 13. Identify the external drive inside Ubuntu
+## 13. Identify and Mount the External Drive
+
+### 13.1 Identify
 
 In the VM `1111` run to identify the external drive by its model and size.
 
@@ -670,9 +672,143 @@ In my setup, it appeared as: `/dev/sdb`
 
 > **Important:** The device name may change after reboot or reconnection. Always verify it with `lsblk` before mounting.
 
-![Identify new disk](https://github.com/MikeMilenk/Immich-Backing-Up/blob/81d558be59d0ccaf9b24d684a42f6e6866d3c29b/images/13%20-%20Identify%20new%20disk.png)
+![Identify new disk](https://github.com/MikeMilenk/Immich-Backing-Up/blob/bbdffd685020b6e24b2019c5726384d498cff795/images/13.1%20-%20Identify%20new%20disk.png)
 
 To check its UUID:
 ```bash
 sudo blkid /dev/sdb
 ```
+
+### 13.2 Mount
+
+Let's create a mount point and mount `sdb` drive there. I'll name it `immich-restore`:
+
+```bash
+sudo mkdir -p /mnt/immich-restore
+sudo mount /dev/sdb /mnt/immich-restore
+```
+
+Check its contents:
+
+```bash
+ls /mnt/immich-restore
+```
+
+Expected structure:
+
+```yaml
+dump lost+found media
+```
+
+Check the `media` directory:
+
+```bash
+ls /mnt/immich-restore/media
+```
+
+Expected output:
+
+```yaml
+library lost+found
+```
+
+Check the Immich library:
+
+```bash
+ls -la /mnt/immich-restore/media/library
+```
+
+Expected directories:
+
+```yaml
+backups encoded-video library profile thumbs upload
+```
+
+![Disk content on new mountpoint](https://github.com/MikeMilenk/Immich-Backing-Up/blob/45eb9c7f725d4af85173013ca6a92fbcb325191d/images/13.2%20-%20Disk%20content%20on%20new%20mountpoint.png)
+
+## 14. Update the Immich Media Storage Path
+
+After restoring the VM and connecting the backup drive with all the media files, everything seemed to be ready. However, I couldn't access the Immich web interface, and the mobile app wasn't working either.
+
+![Unavailable web interface](https://github.com/MikeMilenk/Immich-Backing-Up/blob/251575b96781be9ea575af72f9b860f0090cdb9b/images/14.1%20-%20Unavailable%20web.png)
+
+### 14.1 Check Docker Container Status
+
+Let's check the status of the Docker containers, since Immich runs entirely through Docker:
+
+```bash
+sudo docker ps
+```
+
+We can see that the Immich server container keeps restarting and never manages to start properly.
+
+![Docker status](https://github.com/MikeMilenk/Immich-Backing-Up/blob/67b397402729f605606b83b27b0439b282d2cc71/images/14.2%20-%20Docker%20status.png)
+
+Let's check the last 20 lines of `immich-server` logs:
+
+```bash
+docker compose logs --tail 20 immich-server
+```
+
+![Docker logs](https://github.com/MikeMilenk/Immich-Backing-Up/blob/2cf1375e04614bb5bb43aea4ace096b8f2481a6a/images/14.3%20-%20Docker%20logs.png)
+
+The logs show that Immich cannot find the media files at the original storage path. It keeps trying to access the old directory, which no longer exists.
+
+The reason: Docker still uses the original media storage path from the previous VM configuration. However, we created a new mount point when connecting the backup drive, so the storage path has changed.
+
+We need to update the Immich media storage path to point to the new location. So lets update the Docker Compose configuration.
+
+### 14.2 Update the Docker Compose configuration
+
+The Docker Compose configuration is located in `/home/<user>/immich-app`, inside the `docker-compose.yml` file.
+
+Navigate to the directory:
+
+```bash
+cd /home/mike/immich-app
+```
+
+Open the configuration file:
+
+```bash
+sudo nano docker-compose.yml
+```
+
+We can see that the media storage location is not specified directly in this file. Instead, Docker uses the `**${UPLOAD_LOCATION}**` variable, which is mapped to `/data` inside the container. This means that Docker gets the actual media storage path from the `.env` file.
+
+![Docker volume location](https://github.com/MikeMilenk/Immich-Backing-Up/blob/7e320408f1597b54e4b81632410ec1cbe50ca115/images/14.4%20-%20Docker%20volume%20location.png)
+
+The `.env` file is hidden by default. To display hidden files, run:
+
+```bash
+ls -la
+```
+
+![Hidden yml file](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a0523b999c08966a1dc8a93400a15cea525bcbef/images/14.5%20-%20Hidden%20files.png)
+
+Open the `.env` file and change it to the new media storage location:
+
+```bash
+sudo nano .env
+```
+
+```yaml
+# The location where your uploaded files are stored
+UPLOAD_LOCATION=/mnt/immich-restore/media/library
+```
+
+![Updating media path](https://github.com/MikeMilenk/Immich-Backing-Up/blob/57427c92d16762bd4763040a013f95d512984f46/images/14.6%20-%20Updating%20media%20path.png)
+
+Save the changes and exit the editor. Now Docker will use the new directory as the source for the `/data` volume inside the Immich container.
+
+### 14.3 Recreate the Docker containers
+
+We need to apply the updated configuration so Docker Compose uses the new media storage path.
+
+```bash
+sudo docker compose up -d
+```
+
+This command applies the updated configuration and recreates the affected containers if necessary. The `-d` option runs them in the background.
+
+![Recreating Docker compose](https://github.com/MikeMilenk/Immich-Backing-Up/blob/6468b04cb719520f2eecc91f2f1c4a6b64b9c951/images/14.7%20-%20Recreating%20docker%20compose.png)
