@@ -467,11 +467,131 @@ qmrestore /mnt/immich-backup/dump/vzdump-qemu-111-2026_10_09-17_29_08.vma.zst 11
 
 ## 10. Avoid Conflicts with the Original VM (Optional)
 
-A VM backup copies its configuration, including the MAC address, IP settings, hostname, and Tailscale identity.
+A VM backup copies its configuration, including the [MAC address](#102-change-mac-address), [IP settings](#103-change-ip-address), [hostname](#104-change-hostname), and [Tailscale identity](#101-reset-tailscale-configuration). If the original VM `111` is running, change them!
 
-If the original VM `111` is running, change the restored VM's **MAC address** and **static IP**, if configured. Also, reset its **Tailscale identity** so both VMs don't appear as the same device.
+> **Since I keep the original VM shut down, I won't make these changes. However, I've described the steps below in case you need them.**
+
+### 10.1 Change MAC address
+
+Select the new **VM** → **Hardware** → **Network Device** → **Edit** → enter the new **MAC address**.
+
+![Change MAC address](https://github.com/MikeMilenk/Immich-Backing-Up/blob/26655cf1684c52470f98bbc59b0176349be6285e/images/10.1%20-%20Change%20MAC%20address.png)
+
+Alternatively, you can change it using the Proxmox CLI:
 
 ```bash
-qm set 1111 --net0 virtio=BC:24:11:E7:14:BE,bridge=vmbr0,firewall=1
+qm set 1111 --net0 virtio=<NEW_MAC_ADDRESS>,bridge=vmbr0,firewall=1
+```
+Ex.
+```bash
+qm set 1111 --net0 virtio=BC:24:13:E3:15:DG,bridge=vmbr0,firewall=1
 ```
 
+### 10.2 Reset Tailscale configuration
+
+You can do this after starting the restored VM only. You can remove the existing Tailscale configuration directly from the VM's CLI:
+
+```bash
+sudo tailscale logout
+sudo rm -rf /var/lib/tailscale
+```
+
+...and register it as a new device if needed:
+
+```bash
+sudo systemctl restart tailscaled
+sudo tailscale up
+```
+
+### 10.3 Change IP address
+
+As with the Tailscale configuration, you can change the IP address directly from the VM's CLI.
+
+Find your **netplan** configuration file.
+
+```bash
+sudo nano /etc/netplan/*.yaml
+```
+
+![Netplan config file](https://github.com/MikeMilenk/Immich-Backing-Up/blob/4c6ddea5f4ae96c1a245da7b81972d5afd423a30/images/10.3%20-%20Set%20DHCP%20to%20false.png)
+
+Change **DHCP** to `false`). This will prevent the VM from getting its IP address automatically through DHCP. Then add your new network configuration, including the IP address, gateway, and DNS.
+
+![Set new static IP and DNS](https://github.com/MikeMilenk/Immich-Backing-Up/blob/4c6ddea5f4ae96c1a245da7b81972d5afd423a30/images/10.3%20-%20Set%20new%20static%20IP%20and%20DNS.png)
+
+> I won't go into more detail here, but if you're wondering why my DNS address is different from my gateway (which would normally be the same), check out my [**AdGuard guide**](https://github.com/MikeMilenk/adguard.git), where I explain how I deployed my own DNS server.
+
+For demonstration, I'll use the default gateway as the DNS address.
+
+Add the following configuration:
+
+```yaml
+dhcp4: false
+addresses:
+  - 192.168.1.11/24
+routes:
+  - to: default
+    via: 192.168.1.1
+nameservers:
+  addresses:
+    - 192.168.1.1
+```
+
+Save your changes with `CTRL + O`, press Enter, and exit with `CTRL + X`.
+
+Apply the changes:
+
+```bash
+sudo netplan generate
+```
+```bash
+sudo netplan apply
+```
+
+### 10.4 Change hostname
+
+You can check your **current hostname** by running:
+
+```bash
+hostname
+```
+
+To change it to `backup-vm`, for example, run:
+
+```bash
+sudo hostnamectl set-hostname backup-vm
+```
+
+Also, check `/etc/hosts`:
+
+```bash
+sudo nano /etc/hosts
+```
+
+Change the hostname next to `127.0.1.1` to match your new hostname.
+
+![Change hostname](https://github.com/MikeMilenk/Immich-Backing-Up/blob/4c6ddea5f4ae96c1a245da7b81972d5afd423a30/images/10.4%20-%20Set%20new%20hostname.png)
+
+## 11. Connect the external media drive
+
+On the Proxmox host, identify the external drive. Since I already know that my external drive is `sdf`, I use `grep` to filter the output:
+
+```bash
+ls -l /dev/disk/by-id/ | grep sdf
+```
+
+![Find drive ID](https://github.com/MikeMilenk/Immich-Backing-Up/blob/c92d7aa53643f958edaa4f148c300855ed7596e4/images/11%20-%20Find%20disk%20ID.png)
+
+If the drive is currently mounted on the Proxmox host, unmount it:
+
+```bash
+umount /mnt/immich-backup
+```
+
+Initially, I tried to add the drive as a hard disk, but Proxmox couldn't find it. This was probably because the drive was connected to the server via a USB-B cable rather than an internal SATA connection. That's why I added it using USB passthrough instead.
+
+![Adding HDD drive](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a170e14ab6080b78e9468805f4796bbf758cad87/images/11%20-%20Add%20HDD.png)
+
+Select **VM `1111`** → **Hardware** → **Add** → **USB Device** → Select the right one → **Add**
+
+![Adding USB drive](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a170e14ab6080b78e9468805f4796bbf758cad87/images/11%20-%20Add%20USB.png)
