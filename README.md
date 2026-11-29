@@ -37,12 +37,12 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
     - 12.1 [Remount the root filesystem as read-write](#121-remount-the-root-filesystem-as-read-write)
     - 12.2 [Change fstab configuration](#122-change-fstab-configuration)
 13. [Identify and Mount the External Drive](#13-identify-and-mount-the-external-drive)
-  - 13.1 [Identify](#131-identify)
-  - 13.2 [Mount](#132-mount)
+    - 13.1 [Identify](#131-identify)
+    - 13.2 [Mount](#132-mount)
 14. [Update the Immich Media Storage Path](#14-update-the-immich-media-storage-path)
-  - 14.1 [Check Docker Container Status](#141-check-docker-container-status)
-  - 14.2 [Update the Docker Compose Configuration](#142-update-the-docker-compose-configuration)
-  - 14.3 [Recreate the Docker Containers](#143-recreate-the-docker-containers)
+    - 14.1 [Check Docker Container Status](#141-check-docker-container-status)
+    - 14.2 [Update the Docker Compose Configuration](#142-update-the-docker-compose-configuration)
+    - 14.3 [Recreate the Docker Containers](#143-recreate-the-docker-containers)
 ---
 
 ## 1. Overview
