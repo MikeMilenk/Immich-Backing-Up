@@ -5,7 +5,7 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
 
 1. [Overview](#1-overview)
 2. [Prepare the external backup disk](#2-prepare-the-external-backup-disk)
-    - [2.1 Find the disk](#21-find-the-disk)
+    - 2.1 [Find the disk](#21-find-the-disk)
     - [2.2 Wipe old signatures](#22-wipe-old-signatures)
     - [2.3 Format as ext4](#23-format-as-ext4)
     - [2.4 Create the mount point and mount the disk](#24-create-the-mount-point-and-mount-the-disk)
