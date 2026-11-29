@@ -37,7 +37,12 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
     - 12.1 [Remount the root filesystem as read-write](#121-remount-the-root-filesystem-as-read-write)
     - 12.2 [Change fstab configuration](#122-change-fstab-configuration)
 13. [Identify and Mount the External Drive](#13-identify-and-mount-the-external-drive)
-14. []()
+  - 13.1 [Identify](#131-identify)
+  - 13.2 [Mount](#132-mount)
+14. [Update the Immich Media Storage Path](#14-update-the-immich-media-storage-path)
+  - 14.1 [Check Docker Container Status](#141-check-docker-container-status)
+  - 14.2 [Update the Docker Compose Configuration](#142-update-the-docker-compose-configuration)
+  - 14.3 [Recreate the Docker Containers](#143-recreate-the-docker-containers)
 ---
 
 ## 1. Overview
@@ -812,3 +817,15 @@ sudo docker compose up -d
 This command applies the updated configuration and recreates the affected containers if necessary. The `-d` option runs them in the background.
 
 ![Recreating Docker compose](https://github.com/MikeMilenk/Immich-Backing-Up/blob/6468b04cb719520f2eecc91f2f1c4a6b64b9c951/images/14.7%20-%20Recreating%20docker%20compose.png)
+
+I checked the status of the Docker containers just in case:
+
+```bash
+sudo docker ps
+```
+
+And now I can see that the `immich_server` container has started successfully.
+
+Finally, I opened the Immich web interface and mobile app to verify that the server is accessible and the media library is visible.
+
+And that's it! Immich is now running with the restored media files.
