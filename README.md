@@ -637,7 +637,7 @@ mount -o remount,rw /
 
 This is needed if the root filesystem was mounted as read-only. It allows you to edit `/etc/fstab`.
 
-### 12.2 Change fstab configurtion
+### 12.2 Change fstab configuration
 
 Create a backup of the `fstab` configuration, just in case, since we are going to modify the original file:
 
