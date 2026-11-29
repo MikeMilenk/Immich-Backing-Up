@@ -603,10 +603,11 @@ If the drive is currently mounted on the Proxmox host, unmount it:
 umount /mnt/immich-backup
 ```
 
-Initially, I tried to add the drive as a hard disk, but Proxmox couldn't find it. This was probably because the drive was connected to the server via a USB-B cable rather than an internal SATA connection. That's why I added it using USB passthrough instead.
+Initially, I tried to add the drive as a hard disk, but Proxmox couldn't find it. This was probably because the drive was connected to the server via a USB-B cable rather than an internal SATA connection.
 
 ![Adding HDD drive](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a170e14ab6080b78e9468805f4796bbf758cad87/images/11%20-%20Add%20HDD.png)
 
+That's why I added it using USB passthrough instead.
 Select **VM `1111`** → **Hardware** → **Add** → **USB Device** → Select the right one → **Add**
 
 ![Adding USB drive](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a170e14ab6080b78e9468805f4796bbf758cad87/images/11%20-%20Add%20USB.png)
