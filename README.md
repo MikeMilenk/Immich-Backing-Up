@@ -828,4 +828,6 @@ And now I can see that the `immich_server` container has started successfully.
 
 Finally, I opened the Immich web interface and mobile app to verify that the server is accessible and the media library is visible.
 
-And that's it! Immich is now running with the restored media files.
+And that's it! Immich is now running with the restored media files!
+
+![Immich works well](https://github.com/MikeMilenk/Immich-Backing-Up/blob/075d8f77d0dae29e6a77d6430e7eebbc79b832d9/images/14.8%20-%20Immich%20works.png)
