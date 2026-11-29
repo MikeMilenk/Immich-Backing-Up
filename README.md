@@ -24,6 +24,16 @@ This guide covers how to back up Immich on Proxmox, including the VM system disk
     - [6.5 Unmount and finish](#65-unmount-and-finish)
 7. [Backup disk structure](#7-backup-disk-structure)
 8. [Check available storage on Proxmox](#8-check-available-storage-on-proxmox)
+9. [Restore the VM backup](#9-restore-the-vm-backup)
+    - [9.1 Restore via Proxmox GUI](#91-restore-via-proxmox-gui)
+    - [9.2 Restore via Proxmox CLI (alternative)](#92-restore-via-proxmox-cli-alternative)
+10. [Avoid Conflicts with the Original VM (optional)](10-avoid-conflicts-with-the-original-vm-optional)
+    - [10.1 Change MAC address](#101-change-mac-address)
+    - [10.2 Reset Tailscale configuration](#102-reset-tailscale-configuration)
+    - [10.3 Change IP address](#103-change-ip-address)
+    - [10.4 Change hostname](#104-change-hostname)
+11. [Connect the external media drive](#11-connect-the-external-media-drive)
+12. 
 
 ---
 
@@ -434,6 +444,8 @@ I'll use `local-lvm` because it's designed to store VM virtual disks. If there i
 
 ## 9. Restore the VM backup
 
+### 9.1 Restore via Proxmox GUI
+
 Open **Datacenter** → **Storage** → **immich-backup** → **Backups** → **Restore**
 
 ![Restore backup via GUI 1](https://github.com/MikeMilenk/Immich-Backing-Up/blob/27855d48845a2d004c348726bb47b2c15df40a77/images/9.1%20-%20Restore%20backup.png)
@@ -449,7 +461,7 @@ This creates a new VM `1111` while keeping the original VM `111` unchanged.
 
 > I highlighted the backup file name and format so that if you want to restore the VM via CLI, you know what the backup file looks like and which file to use.
 
-## 8.2 Restore via Proxmox CLI (alternative)
+### 9.2 Restore via Proxmox CLI (alternative)
 
 Alternatively, you can restore the VM using the CLI.
 
@@ -465,7 +477,7 @@ qmrestore /mnt/immich-backup/dump/vzdump-qemu-111-2026_10_09-17_29_08.vma.zst 11
 ```
 ![Restoring to VM 1111 via CLI](https://github.com/MikeMilenk/Immich-Backing-Up/blob/70c013ad87c4390b8ca6e8338ef48915bbf597f9/images/9.4%20-%20Restoring%20to%20VM%201111%20via%20CLI.png)
 
-## 10. Avoid Conflicts with the Original VM (Optional)
+## 10. Avoid Conflicts with the Original VM (optional)
 
 A VM backup copies its configuration, including the [MAC address](#102-change-mac-address), [IP settings](#103-change-ip-address), [hostname](#104-change-hostname), and [Tailscale identity](#101-reset-tailscale-configuration). If the original VM `111` is running, change them!
 
@@ -580,7 +592,7 @@ On the Proxmox host, identify the external drive. Since I already know that my e
 ls -l /dev/disk/by-id/ | grep sdf
 ```
 
-![Find drive ID](https://github.com/MikeMilenk/Immich-Backing-Up/blob/c92d7aa53643f958edaa4f148c300855ed7596e4/images/11%20-%20Find%20disk%20ID.png)
+![Find drive ID](https://github.com/MikeMilenk/Immich-Backing-Up/blob/b34d2b6c5b5976b3117666b540fadbd346d31f3a/images/11%20-%20Find%20disk%20ID.png)
 
 If the drive is currently mounted on the Proxmox host, unmount it:
 
@@ -595,3 +607,68 @@ Initially, I tried to add the drive as a hard disk, but Proxmox couldn't find it
 Select **VM `1111`** → **Hardware** → **Add** → **USB Device** → Select the right one → **Add**
 
 ![Adding USB drive](https://github.com/MikeMilenk/Immich-Backing-Up/blob/a170e14ab6080b78e9468805f4796bbf758cad87/images/11%20-%20Add%20USB.png)
+
+## 12. Fix Emergency Mode Boot Issue
+
+Start VM `1111`.
+
+During my first boot, the VM took a long time to start and eventually entered **Emergency Mode**. Instead of the normal login prompt with your custom hostname, you may see a message saying `You are in emergency mode`, followed by a `root` shell prompt.
+
+The problem was that Ubuntu couldn't find the original media drive where all the media files were stored.
+
+![Failed boot](https://github.com/MikeMilenk/Immich-Backing-Up/blob/dbf84ef367d4a23f133b758b48d7df55153479ee/images/12%20-%20Failed%20login.png)
+
+To fix this:
+
+### 12.1 Remount the root filesystem as read-write:
+
+```bash
+mount -o remount,rw /
+```
+
+This is needed if the root filesystem was mounted as read-only. It allows you to edit `/etc/fstab`.
+
+### 12.2 Change fstab configurtion
+
+Create a backup of the `fstab` configuration, just in case, since we are going to modify the original file:
+
+```bash
+cp /etc/fstab /etc/fstab.bak
+```
+
+Open the file and find the entry containing the **UUID** of the original media drive and comment it out by adding `#` at the beginning of the line. This prevents Ubuntu from trying to mount the missing drive during startup:
+
+```bash
+nano /etc/fstab
+```
+
+![Commenting UUID](https://github.com/MikeMilenk/Immich-Backing-Up/blob/c1858f16ef836a9572dcee7c83027f98c6c18a3c/images/12.2%20-%20Commenting%20UUID.png)
+
+Save the changes with `Ctrl + O`, press Enter, and exit with `Ctrl + X`.
+
+Reload systemd to apply the changes and reboot the VM:
+
+```bash
+sudo systemctl daemon-reload
+sudo reboot
+```
+
+Ubuntu will no longer try to mount the missing original drive during startup, allowing the VM to boot normally.
+
+## 13. Identify the external drive inside Ubuntu
+
+In the VM `1111` run to identify the external drive by its model and size.
+
+```bash
+lsblk -o NAME,SIZE,MODEL,FSTYPE,UUID,MOUNTPOINTS
+```
+In my setup, it appeared as: `/dev/sdb`
+
+> **Important:** The device name may change after reboot or reconnection. Always verify it with `lsblk` before mounting.
+
+![Identify new disk](https://github.com/MikeMilenk/Immich-Backing-Up/blob/81d558be59d0ccaf9b24d684a42f6e6866d3c29b/images/13%20-%20Identify%20new%20disk.png)
+
+To check its UUID:
+```bash
+sudo blkid /dev/sdb
+```
